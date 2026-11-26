@@ -1,0 +1,165 @@
+<div class="titre">
+  <h1>Locations</h1>
+  <button type="button" (click)="ouvrirReservation()">Nouvelle réservation</button>
+</div>
+
+@if (formulaireOuvert()) {
+  <section class="panneau">
+    <h2>Nouvelle réservation</h2>
+    <form [formGroup]="form" (ngSubmit)="reserver()" class="grille">
+      <label>Client
+        <select formControlName="clientId">
+          <option [ngValue]="0">Choisir un client</option>
+          @for (c of clients(); track c.id) {
+            <option [ngValue]="c.id">{{ c.prenom }} {{ c.nom }} ({{ c.categorieClient }})</option>
+          }
+        </select>
+        @if (form.controls.clientId.touched && form.controls.clientId.invalid) { <small>Choisissez un client</small> }
+      </label>
+      <label>Véhicule
+        <select formControlName="vehiculeId">
+          <option [ngValue]="0">Choisir un véhicule</option>
+          @for (v of vehicules(); track v.id) {
+            <option [ngValue]="v.id" [disabled]="v.statut !== 'DISPONIBLE'">
+              {{ v.marque }} {{ v.modele }}, {{ v.prixJournalier | number: '1.2-2' }} DT/j ({{ v.statut }})
+            </option>
+          }
+        </select>
+        @if (form.controls.vehiculeId.touched && form.controls.vehiculeId.invalid) { <small>Choisissez un véhicule</small> }
+      </label>
+      <label>Début <input type="date" formControlName="dateDebut" [min]="aujourdhui" /></label>
+      <label>Fin prévue <input type="date" formControlName="dateFinPrevue" [min]="form.controls.dateDebut.value" /></label>
+      <div class="actions">
+        <button type="button" class="secondaire" (click)="simuler()">Simuler le prix</button>
+        <button type="submit">Réserver</button>
+        <button type="button" class="secondaire" (click)="formulaireOuvert.set(false)">Fermer le formulaire</button>
+      </div>
+    </form>
+    @if (simulation(); as s) {
+      <p class="resultat">
+        {{ s.nombreJours }} jour(s) × {{ s.prixJournalier | number: '1.2-2' }} DT = {{ s.montantBase | number: '1.2-2' }} DT,
+        remise {{ s.tauxRemise * 100 | number: '1.0-0' }} % (- {{ s.montantRemise | number: '1.2-2' }} DT).
+        <b>Total : {{ s.montantTotal | number: '1.2-2' }} DT</b>
+      </p>
+    }
+  </section>
+}
+
+@if (etape(); as e) {
+  <section class="panneau">
+    <h2>{{ e.type === 'depart' ? 'Départ' : 'Retour' }} : location n° {{ e.location.id }}</h2>
+    <form [formGroup]="etapeForm" (ngSubmit)="validerEtape()" class="grille">
+      <label>{{ e.type === 'depart' ? 'Kilométrage au départ' : 'Kilométrage au retour' }}
+        <input type="number" step="any" formControlName="km" />
+        @if (etapeForm.controls.km.touched && etapeForm.controls.km.invalid) { <small>Kilométrage obligatoire</small> }
+      </label>
+      @if (e.type === 'retour') {
+        <label>Date de retour
+          <input type="date" formControlName="dateRetour" [min]="e.location.dateDebut" />
+        </label>
+      }
+      <div class="actions">
+        <button type="submit">Confirmer</button>
+        <button type="button" class="secondaire" (click)="etape.set(null)">Fermer</button>
+      </div>
+    </form>
+  </section>
+}
+
+@if (detail(); as d) {
+  <section class="panneau">
+    <h2>Détail de la location n° {{ d.location.id }}</h2>
+    <dl>
+      <dt>Client</dt>
+      <dd>
+        @if (d.client; as c) { {{ c.prenom }} {{ c.nom }}, CIN {{ c.cin }}, {{ c.email }}, {{ c.telephone }} }
+        @else { Client supprimé }
+      </dd>
+      <dt>Véhicule</dt>
+      <dd>
+        @if (d.vehicule; as v) { {{ v.marque }} {{ v.modele }}, {{ v.immatriculation }} }
+        @else { Véhicule supprimé }
+      </dd>
+      <dt>Période prévue</dt>
+      <dd>{{ d.location.dateDebut | date: 'dd/MM/yyyy' }} au {{ d.location.dateFinPrevue | date: 'dd/MM/yyyy' }}</dd>
+      <dt>Retour effectif</dt>
+      <dd>{{ (d.location.dateRetourEffectif | date: 'dd/MM/yyyy') ?? 'Pas encore' }}</dd>
+      <dt>Kilométrage</dt>
+      <dd>départ {{ d.location.kmDepart ?? '-' }}, retour {{ d.location.kmRetour ?? '-' }}</dd>
+      <dt>Prix par jour</dt>
+      <dd>{{ d.location.prixJournalierApplique | number: '1.2-2' }} DT</dd>
+      <dt>Pénalité</dt>
+      <dd>{{ d.location.penalite | number: '1.2-2' }} DT</dd>
+      <dt>Montant total</dt>
+      <dd>{{ d.location.montantTotal | number: '1.2-2' }} DT</dd>
+    </dl>
+    <button type="button" class="secondaire" (click)="detail.set(null)">Fermer le détail</button>
+  </section>
+}
+
+<form [formGroup]="filtres" (ngSubmit)="filtrer()" class="filtres">
+  <label>Statut
+    <select formControlName="statut">
+      <option value="">Tous</option>
+      @for (s of statuts; track s) { <option [value]="s">{{ s }}</option> }
+    </select>
+  </label>
+  <label>Client
+    <select formControlName="clientId">
+      <option value="">Tous</option>
+      @for (c of clients(); track c.id) { <option [value]="c.id">{{ c.prenom }} {{ c.nom }}</option> }
+    </select>
+  </label>
+  <label>Véhicule
+    <select formControlName="vehiculeId">
+      <option value="">Tous</option>
+      @for (v of vehicules(); track v.id) { <option [value]="v.id">{{ v.immatriculation }}</option> }
+    </select>
+  </label>
+  <label>Période du <input type="date" formControlName="dateDebut" /></label>
+  <label>au <input type="date" formControlName="dateFin" /></label>
+  <button type="submit">Filtrer</button>
+  <button type="button" class="secondaire" (click)="reinitialiser()">Réinitialiser</button>
+</form>
+
+<div class="tableau">
+  <table>
+    <thead>
+      <tr><th>N°</th><th>Client</th><th>Véhicule</th><th>Période</th><th>Montant</th><th>Statut</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      @for (l of page()?.content ?? []; track l.id) {
+        <tr>
+          <td>{{ l.id }}</td>
+          <td>{{ nomClient(l.clientId) }}</td>
+          <td>{{ nomVehicule(l.vehiculeId) }}</td>
+          <td>{{ l.dateDebut | date: 'dd/MM/yyyy' }} au {{ l.dateFinPrevue | date: 'dd/MM/yyyy' }}</td>
+          <td>{{ l.montantTotal | number: '1.2-2' }} DT</td>
+          <td><span class="badge" [attr.data-statut]="l.statut">{{ l.statut }}</span></td>
+          <td class="actions">
+            <button type="button" class="lien" (click)="voir(l)">Détail</button>
+            @if (l.statut === 'RESERVEE') {
+              <button type="button" class="lien" (click)="ouvrirEtape('depart', l)">Départ</button>
+              <button type="button" class="lien danger" (click)="annuler(l)">Annuler</button>
+            }
+            @if (l.statut === 'EN_COURS') {
+              <button type="button" class="lien" (click)="ouvrirEtape('retour', l)">Retour</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="vide">Aucune location.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (page(); as p) {
+  @if (p.totalPages > 1) {
+    <div class="pagination">
+      <button type="button" class="secondaire" [disabled]="p.page === 0" (click)="allerPage(p.page - 1)">Précédent</button>
+      <span>Page {{ p.page + 1 }} sur {{ p.totalPages }}</span>
+      <button type="button" class="secondaire" [disabled]="p.page + 1 >= p.totalPages" (click)="allerPage(p.page + 1)">Suivant</button>
+    </div>
+  }
+}

@@ -1,0 +1,41 @@
+<div class="titre">
+  <h1>Tableau de bord</h1>
+  <button type="button" class="secondaire" (click)="charger()">Actualiser</button>
+</div>
+
+@if (stats(); as s) {
+  <div class="cartes">
+    <div class="carte"><span>Revenu total</span><b>{{ s.revenuTotal | number: '1.2-2' }} DT</b></div>
+    <div class="carte"><span>Taux d'occupation</span><b>{{ s.tauxOccupation | number: '1.0-2' }} %</b></div>
+    <div class="carte"><span>Locations en cours</span><b>{{ s.locationsEnCours }}</b></div>
+    <div class="carte"><span>Locations terminées</span><b>{{ s.locationsTerminees }}</b></div>
+  </div>
+
+  <div class="colonnes">
+    <section class="panneau">
+      <h2>Revenu mensuel</h2>
+      @for (m of mois(); track m.nom) {
+        <div class="barre">
+          <span>{{ m.nom }}</span>
+          <div><i [style.width.%]="m.largeur"></i></div>
+          <span>{{ m.montant | number: '1.2-2' }} DT</span>
+        </div>
+      } @empty {
+        <p class="vide">Aucune location terminée.</p>
+      }
+    </section>
+    <section class="panneau">
+      <h2>Véhicules les plus loués</h2>
+      <ol>
+        @for (v of s.vehiculesLesPlusLoues; track v.vehiculeId) {
+          <li>{{ nomVehicule(v.vehiculeId) }} : {{ v.nombreLocations }} location(s)</li>
+        }
+      </ol>
+      @if (!s.vehiculesLesPlusLoues.length) {
+        <p class="vide">Aucune location démarrée.</p>
+      }
+    </section>
+  </div>
+} @else {
+  <p class="vide">Statistiques non disponibles pour le moment.</p>
+}

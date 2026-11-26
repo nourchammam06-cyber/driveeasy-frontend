@@ -1,0 +1,128 @@
+<div class="titre">
+  <h1>Véhicules</h1>
+  <button type="button" (click)="ouvrir()">Ajouter un véhicule</button>
+</div>
+
+@if (formulaireOuvert()) {
+  <section class="panneau">
+    <h2>{{ idModifie() === null ? 'Nouveau véhicule' : 'Modifier le véhicule' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="enregistrer()" class="grille">
+      <label>Immatriculation
+        <input type="text" formControlName="immatriculation" />
+        @if (form.controls.immatriculation.touched && form.controls.immatriculation.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Marque
+        <input type="text" formControlName="marque" />
+        @if (form.controls.marque.touched && form.controls.marque.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Modèle
+        <input type="text" formControlName="modele" />
+        @if (form.controls.modele.touched && form.controls.modele.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Année
+        <input type="number" formControlName="annee" step="any" />
+        @if (form.controls.annee.touched && form.controls.annee.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Couleur
+        <input type="text" formControlName="couleur" />
+        @if (form.controls.couleur.touched && form.controls.couleur.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Carburant
+        <select formControlName="carburant">
+          @for (o of carburants; track o) { <option [value]="o">{{ o }}</option> }
+        </select>
+        @if (form.controls.carburant.touched && form.controls.carburant.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Boîte
+        <select formControlName="boite">
+          @for (o of boites; track o) { <option [value]="o">{{ o }}</option> }
+        </select>
+        @if (form.controls.boite.touched && form.controls.boite.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Places
+        <input type="number" formControlName="nbPlaces" step="any" />
+        @if (form.controls.nbPlaces.touched && form.controls.nbPlaces.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Kilométrage
+        <input type="number" formControlName="kilometrage" step="any" />
+        @if (form.controls.kilometrage.touched && form.controls.kilometrage.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Prix par jour (DT)
+        <input type="number" formControlName="prixJournalier" step="any" />
+        @if (form.controls.prixJournalier.touched && form.controls.prixJournalier.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      @if (idModifie() === null) {
+        <label>Statut initial
+          <select formControlName="statut">
+            <option value="DISPONIBLE">DISPONIBLE</option>
+            <option value="MAINTENANCE">MAINTENANCE</option>
+          </select>
+        </label>
+      }
+      <label>URL de l'image (facultatif)
+        <input type="url" formControlName="imageUrl" />
+      </label>
+      <div class="actions">
+        <button type="submit">Enregistrer</button>
+        <button type="button" class="secondaire" (click)="formulaireOuvert.set(false)">Fermer le formulaire</button>
+      </div>
+    </form>
+  </section>
+}
+
+<form [formGroup]="filtres" (ngSubmit)="charger()" class="filtres">
+  <label>Carburant
+    <select formControlName="carburant">
+      <option value="">Tous</option>
+      @for (c of carburants; track c) { <option [value]="c">{{ c }}</option> }
+    </select>
+  </label>
+  <label>Statut
+    <select formControlName="statut">
+      <option value="">Tous</option>
+      @for (s of statuts; track s) { <option [value]="s">{{ s }}</option> }
+    </select>
+  </label>
+  <label>Prix maximum
+    <input type="number" step="any" formControlName="prixMax" />
+  </label>
+  <button type="submit">Filtrer</button>
+  <button type="button" class="secondaire" (click)="reinitialiser()">Réinitialiser</button>
+</form>
+
+<div class="tableau">
+  <table>
+    <thead>
+      <tr><th>Véhicule</th><th>Immatriculation</th><th>Carburant / boîte</th><th>Km</th><th>Prix / jour</th><th>Statut</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      @for (v of vehicules(); track v.id) {
+        <tr>
+          <td>
+            @if (v.imageUrl) { <img [src]="v.imageUrl" alt="" /> }
+            {{ v.marque }} {{ v.modele }} <span class="discret">{{ v.annee }}, {{ v.couleur }}</span>
+          </td>
+          <td>{{ v.immatriculation }}</td>
+          <td>{{ v.carburant }} / {{ v.boite }}</td>
+          <td>{{ v.kilometrage | number: '1.0-0' }}</td>
+          <td>{{ v.prixJournalier | number: '1.2-2' }} DT</td>
+          <td><span class="badge" [attr.data-statut]="v.statut">{{ v.statut }}</span></td>
+          <td class="actions">
+            <button type="button" class="lien" (click)="ouvrir(v)">Modifier</button>
+            @if (v.statut === 'DISPONIBLE') {
+              <button type="button" class="lien" (click)="changerStatut(v, 'MAINTENANCE')">Maintenance</button>
+            }
+            @if (v.statut === 'MAINTENANCE') {
+              <button type="button" class="lien" (click)="changerStatut(v, 'DISPONIBLE')">Remettre disponible</button>
+            }
+            @if (v.statut !== 'LOUE') {
+              <button type="button" class="lien danger" (click)="supprimer(v)">Supprimer</button>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="7" class="vide">Aucun véhicule.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>

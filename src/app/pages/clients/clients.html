@@ -1,0 +1,101 @@
+<div class="titre">
+  <h1>Clients</h1>
+  <button type="button" (click)="ouvrir()">Ajouter un client</button>
+</div>
+
+@if (formulaireOuvert()) {
+  <section class="panneau">
+    <h2>{{ idModifie() === null ? 'Nouveau client' : 'Modifier le client' }}</h2>
+    <form [formGroup]="form" (ngSubmit)="enregistrer()" class="grille">
+      <label>CIN
+        <input type="text" formControlName="cin" />
+        @if (form.controls.cin.touched && form.controls.cin.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Nom
+        <input type="text" formControlName="nom" />
+        @if (form.controls.nom.touched && form.controls.nom.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Prénom
+        <input type="text" formControlName="prenom" />
+        @if (form.controls.prenom.touched && form.controls.prenom.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Date de naissance
+        <input type="date" formControlName="dateNaissance" />
+        @if (form.controls.dateNaissance.touched && form.controls.dateNaissance.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Email
+        <input type="email" formControlName="email" />
+        @if (form.controls.email.touched && form.controls.email.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Téléphone
+        <input type="tel" formControlName="telephone" />
+        @if (form.controls.telephone.touched && form.controls.telephone.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Adresse
+        <input type="text" formControlName="adresse" />
+        @if (form.controls.adresse.touched && form.controls.adresse.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Numéro de permis
+        <input type="text" formControlName="numeroPermis" />
+        @if (form.controls.numeroPermis.touched && form.controls.numeroPermis.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <label>Expiration du permis
+        <input type="date" formControlName="dateExpirationPermis" />
+        @if (form.controls.dateExpirationPermis.touched && form.controls.dateExpirationPermis.invalid) { <small>Valeur obligatoire ou invalide</small> }
+      </label>
+      <div class="actions">
+        <button type="submit">Enregistrer</button>
+        <button type="button" class="secondaire" (click)="formulaireOuvert.set(false)">Fermer le formulaire</button>
+      </div>
+    </form>
+  </section>
+}
+
+<form [formGroup]="filtres" (ngSubmit)="charger()" class="filtres">
+  <label>Nom <input formControlName="nom" /></label>
+  <label>CIN <input formControlName="cin" /></label>
+  <label>Email <input formControlName="email" /></label>
+  <button type="submit">Rechercher</button>
+  <button type="button" class="secondaire" (click)="reinitialiser()">Réinitialiser</button>
+</form>
+
+@if (eligibilite(); as e) {
+  <div class="message" [class.erreur]="!e.resultat.eligible">
+    <span>
+      {{ e.nom }} : {{ e.resultat.eligible ? 'éligible' : 'non éligible' }}, {{ e.resultat.age }} ans,
+      permis {{ e.resultat.licenseValid ? 'valide' : 'expiré' }}.
+      {{ e.resultat.reason }}
+    </span>
+    <button type="button" class="lien" (click)="eligibilite.set(null)">Fermer</button>
+  </div>
+}
+
+<div class="tableau">
+  <table>
+    <thead>
+      <tr><th>Nom</th><th>CIN</th><th>Contact</th><th>Permis</th><th>Catégorie</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      @for (c of clients(); track c.id) {
+        <tr>
+          <td>{{ c.prenom }} {{ c.nom }}</td>
+          <td>{{ c.cin }}</td>
+          <td>{{ c.email }} <span class="discret">{{ c.telephone }}</span></td>
+          <td>{{ c.numeroPermis }} <span class="discret">expire le {{ c.dateExpirationPermis | date: 'dd/MM/yyyy' }}</span></td>
+          <td>
+            <select #choix aria-label="Catégorie" (change)="changerCategorie(c, choix.value)">
+              @for (k of categories; track k) { <option [value]="k" [selected]="k === c.categorieClient">{{ k }}</option> }
+            </select>
+          </td>
+          <td class="actions">
+            <button type="button" class="lien" (click)="verifier(c)">Éligibilité</button>
+            <button type="button" class="lien" (click)="ouvrir(c)">Modifier</button>
+            <button type="button" class="lien danger" (click)="supprimer(c)">Supprimer</button>
+          </td>
+        </tr>
+      } @empty {
+        <tr><td colspan="6" class="vide">Aucun client.</td></tr>
+      }
+    </tbody>
+  </table>
+</div>
